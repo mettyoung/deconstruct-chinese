@@ -39,7 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mettyoung.deconstructchinese.isWebPlatform
+import com.mettyoung.deconstructchinese.isSpeechInputAvailable
 import com.mettyoung.deconstructchinese.model.RecordingPhase
 import com.mettyoung.deconstructchinese.model.TranslationState
 import com.mettyoung.deconstructchinese.ui.theme.BluePrimary
@@ -133,7 +133,7 @@ fun InputPanel(
 
                     Spacer(Modifier.weight(1f))
 
-                    if (!isWebPlatform) {
+                    if (isSpeechInputAvailable()) {
                         MicButton(
                             recordingPhase = recordingPhase,
                             onStartRecording = onStartRecording,
