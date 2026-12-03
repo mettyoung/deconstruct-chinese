@@ -37,6 +37,7 @@ import com.mettyoung.deconstructchinese.IncomingText
 import com.mettyoung.deconstructchinese.network.QwenService
 import com.mettyoung.deconstructchinese.storage.AppSettings
 import com.mettyoung.deconstructchinese.ui.components.SettingsDialog
+import com.mettyoung.deconstructchinese.ui.theme.OnAccent
 import com.mettyoung.deconstructchinese.ui.theme.Background
 import com.mettyoung.deconstructchinese.ui.theme.BluePrimary
 import com.mettyoung.deconstructchinese.ui.theme.GoldAccent
@@ -151,7 +152,7 @@ private fun BottomNav(selectedTab: Int, savedCount: Int, onSelectTab: (Int) -> U
                 BadgedBox(
                     badge = {
                         if (savedCount > 0) {
-                            Badge(containerColor = GoldAccent, contentColor = Color.White) {
+                            Badge(containerColor = GoldAccent, contentColor = OnAccent) {
                                 Text("$savedCount", fontSize = 10.sp, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }

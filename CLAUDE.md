@@ -165,6 +165,10 @@ ViewModel created once per app lifecycle; state flows collected in Compose via p
 
 **VocabularyScreen** — Saved words list, frequency sorting
 
+**Theme** (`ui/theme/`) — `DeconstructTheme(darkTheme = isSystemInDarkTheme())` follows the OS (no in-app toggle). `AppPalette` (`LightPalette`/`DarkPalette`) is provided via `LocalAppPalette`; top-level names (`BluePrimary`, `TextPrimary`, `Surface`, …) are `@Composable` getters into it, so use those (or `MaterialTheme.colorScheme`) — **never hard-code `Color(0x…)`/`Color.White` in components**. Contrast is guarded by `PaletteTest` (WCAG AA).
+
+**Feature specs** — numbered, versioned specs live in `docs/specs/frN-<slug>.md`; one branch per FR (`frN-<slug>`), spec → implement → test → merge.
+
 **Components** (`ui/components/`): TranslationResultCard, VocabularyCard, ErrorCard, InputPanel, MicButton, LanguageDirectionBar, ImageSourceDialog, SettingsDialog, SectionLabel.
 
 ### Platform-Specific (expect/actual)

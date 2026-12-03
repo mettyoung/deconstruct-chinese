@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mettyoung.deconstructchinese.ui.theme.Surface
 import com.mettyoung.deconstructchinese.ui.theme.Background
 import com.mettyoung.deconstructchinese.ui.theme.BluePrimary
 import com.mettyoung.deconstructchinese.ui.theme.Divider
@@ -47,7 +48,7 @@ fun LanguageDirectionBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CircleShape,
-        color = Color.White,
+        color = Surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, Divider.copy(alpha = 0.5f))
     ) {
         Row(

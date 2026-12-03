@@ -23,16 +23,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mettyoung.deconstructchinese.ui.theme.ErrorBody
+import com.mettyoung.deconstructchinese.ui.theme.ErrorBorder
+import com.mettyoung.deconstructchinese.ui.theme.ErrorContainer
+import com.mettyoung.deconstructchinese.ui.theme.ErrorIcon
+import com.mettyoung.deconstructchinese.ui.theme.ErrorTitle
 import com.mettyoung.deconstructchinese.ui.theme.TextSecondary
 
 @Composable
 fun ErrorCard(message: String) {
     Card(
-        colors   = CardDefaults.cardColors(containerColor = Color(0xFFFFF1F2)), // Rose 50
+        colors   = CardDefaults.cardColors(containerColor = ErrorContainer),
         shape    = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, Color(0xFFFECDD3)) // Rose 200
+        border = BorderStroke(1.dp, ErrorBorder)
     ) {
         Row(
             Modifier.padding(16.dp),
@@ -42,20 +47,20 @@ fun ErrorCard(message: String) {
             Icon(
                 Icons.Default.ErrorOutline,
                 contentDescription = null,
-                tint = Color(0xFFE11D48), // Rose 600
+                tint = ErrorIcon,
                 modifier = Modifier.size(22.dp)
             )
             Column {
                 Text(
                     "Something went wrong", 
-                    color = Color(0xFF9F1239), // Rose 800
+                    color = ErrorTitle,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     message, 
-                    color = Color(0xFFBE123C).copy(alpha = 0.8f), 
+                    color = ErrorBody.copy(alpha = 0.8f), 
                     fontSize = 13.sp, 
                     lineHeight = 18.sp
                 )

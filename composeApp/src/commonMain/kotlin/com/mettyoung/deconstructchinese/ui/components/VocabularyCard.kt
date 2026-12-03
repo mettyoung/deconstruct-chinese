@@ -77,7 +77,7 @@ fun VocabularyCard(
                             text      = "${item.frequency}",
                             fontSize  = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color     = Color.White,
+                            color     = OnAccent,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }
