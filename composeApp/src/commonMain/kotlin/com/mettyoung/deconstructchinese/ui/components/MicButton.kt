@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.mettyoung.deconstructchinese.model.RecordingPhase
+import com.mettyoung.deconstructchinese.ui.theme.OnPrimary
 import com.mettyoung.deconstructchinese.ui.theme.BluePrimary
 
 private val ButtonSize = 48.dp
@@ -88,7 +89,7 @@ fun MicButton(
             Icon(
                 Icons.Default.Mic,
                 contentDescription = "Hold to record",
-                tint = Color.White,
+                tint = OnPrimary,
                 modifier = Modifier.size(24.dp)
             )
         }

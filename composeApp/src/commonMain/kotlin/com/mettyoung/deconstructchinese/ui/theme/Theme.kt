@@ -4,24 +4,33 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val AppColorScheme = lightColorScheme(
-    primary        = BluePrimary,
-    secondary      = GoldAccent,
-    background      = Background,
-    surface        = Surface,
-    onPrimary      = Color.White,
-    onBackground   = TextPrimary,
-    onSurface      = TextPrimary,
-    surfaceVariant = Card
-)
+private fun AppPalette.toColorScheme(dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary        = primary,
+        onPrimary      = onPrimary,
+        secondary      = accent,
+        onSecondary    = onAccent,
+        background     = background,
+        onBackground   = textPrimary,
+        surface        = surface,
+        onSurface      = textPrimary,
+        surfaceVariant = card,
+        onSurfaceVariant = textSecondary,
+        outline        = divider,
+    )
+}
 
 private val AppTypography = Typography().run {
     copy(
@@ -39,11 +48,17 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun DeconstructTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = AppColorScheme,
-        typography  = AppTypography,
-        shapes      = AppShapes,
-        content     = content
-    )
+fun DeconstructTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val palette = paletteFor(darkTheme)
+    CompositionLocalProvider(LocalAppPalette provides palette) {
+        MaterialTheme(
+            colorScheme = palette.toColorScheme(darkTheme),
+            typography  = AppTypography,
+            shapes      = AppShapes,
+            content     = content
+        )
+    }
 }
