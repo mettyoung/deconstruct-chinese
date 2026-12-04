@@ -8,3 +8,5 @@ class DesktopPlatform : Platform {
 actual fun getPlatform(): Platform = DesktopPlatform()
 
 actual val isWebPlatform: Boolean = false
+
+actual val supportsSelectionTranslate: Boolean = false

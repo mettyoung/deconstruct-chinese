@@ -9,3 +9,5 @@ class IOSPlatform: Platform {
 actual fun getPlatform(): Platform = IOSPlatform()
 
 actual val isWebPlatform: Boolean = false
+
+actual val supportsSelectionTranslate: Boolean = false

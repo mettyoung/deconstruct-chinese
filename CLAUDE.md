@@ -163,13 +163,15 @@ ViewModel created once per app lifecycle; state flows collected in Compose via p
 - Shows TranslationResult card with original, translation, pinyin, vocabulary breakdown
 - Vocab cards show save/remove buttons and frequency badges
 
+**HowToUseCard** (FR3) — dismissible tips card under `InputPanel`. Visibility is the pure `shouldShowHowToUse(dismissed, inputText, state)` (empty input + `Idle` + not dismissed); dismissal persists in `AppSettings.howToUseDismissed` via `TranslatorViewModel.dismissHowToUse()`. Android-only tip gated by `expect val supportsSelectionTranslate` (`Platform.kt`).
+
 **VocabularyScreen** — Saved words list, frequency sorting
 
 **Theme** (`ui/theme/`) — `DeconstructTheme(darkTheme = isSystemInDarkTheme())` follows the OS (no in-app toggle). `AppPalette` (`LightPalette`/`DarkPalette`) is provided via `LocalAppPalette`; top-level names (`BluePrimary`, `TextPrimary`, `Surface`, …) are `@Composable` getters into it, so use those (or `MaterialTheme.colorScheme`) — **never hard-code `Color(0x…)`/`Color.White` in components**. Contrast is guarded by `PaletteTest` (WCAG AA).
 
 **Feature specs** — numbered, versioned specs live in `docs/specs/frN-<slug>.md`; one branch per FR (`frN-<slug>`), spec → implement → test → merge.
 
-**Components** (`ui/components/`): TranslationResultCard, VocabularyCard, ErrorCard, InputPanel, MicButton, LanguageDirectionBar, ImageSourceDialog, SettingsDialog, SectionLabel.
+**Components** (`ui/components/`): HowToUseCard, TranslationResultCard, VocabularyCard, ErrorCard, InputPanel, MicButton, LanguageDirectionBar, ImageSourceDialog, SettingsDialog, SectionLabel.
 
 ### Platform-Specific (expect/actual)
 

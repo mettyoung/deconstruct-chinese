@@ -44,6 +44,7 @@ import com.mettyoung.deconstructchinese.ui.theme.GoldAccent
 import com.mettyoung.deconstructchinese.ui.theme.Surface
 import com.mettyoung.deconstructchinese.ui.theme.TextSecondary
 import com.mettyoung.deconstructchinese.viewmodel.TranslatorViewModel
+import com.mettyoung.deconstructchinese.ui.components.shouldShowHowToUse
 
 @Composable
 fun TranslatorRoute() {
@@ -58,6 +59,7 @@ fun TranslatorRoute() {
     val toEnglish by viewModel.toEnglish.collectAsState()
     val useSimplified by viewModel.useSimplified.collectAsState()
     val recordingPhase by viewModel.recordingPhase.collectAsState()
+    val howToUseDismissed by viewModel.howToUseDismissed.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -100,6 +102,8 @@ fun TranslatorRoute() {
                     recordingPhase = recordingPhase,
                     savedVocab = savedVocab,
                     useSimplified = useSimplified,
+                    showHowToUse = shouldShowHowToUse(howToUseDismissed, inputText, translationState),
+                    onDismissHowToUse = viewModel::dismissHowToUse,
                     onInputChange = viewModel::onInputTextChange,
                     onClear = viewModel::clearAll,
                     onTranslate = viewModel::translate,
