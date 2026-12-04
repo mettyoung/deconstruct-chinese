@@ -57,6 +57,9 @@ class TranslatorViewModel(
     private val _useSimplified = MutableStateFlow(AppSettings.useSimplified)
     val useSimplified: StateFlow<Boolean> = _useSimplified.asStateFlow()
 
+    private val _howToUseDismissed = MutableStateFlow(AppSettings.howToUseDismissed)
+    val howToUseDismissed: StateFlow<Boolean> = _howToUseDismissed.asStateFlow()
+
     private var translateJob: Job? = null
 
     init {
@@ -261,6 +264,11 @@ class TranslatorViewModel(
         AppSettings.useSimplified = value
         _useSimplified.value = value
         _translationState.value = TranslationState.Idle
+    }
+
+    fun dismissHowToUse() {
+        AppSettings.howToUseDismissed = true
+        _howToUseDismissed.value = true
     }
 
     override fun onCleared() {

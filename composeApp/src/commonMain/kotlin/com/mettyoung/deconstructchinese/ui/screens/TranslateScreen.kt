@@ -28,7 +28,10 @@ import androidx.compose.ui.unit.sp
 import com.mettyoung.deconstructchinese.model.RecordingPhase
 import com.mettyoung.deconstructchinese.model.TranslationState
 import com.mettyoung.deconstructchinese.model.VocabularyItem
+import com.mettyoung.deconstructchinese.supportsSelectionTranslate
 import com.mettyoung.deconstructchinese.ui.components.ErrorCard
+import com.mettyoung.deconstructchinese.ui.components.HowToUseCard
+import com.mettyoung.deconstructchinese.ui.components.howToUseTips
 import com.mettyoung.deconstructchinese.ui.components.InputPanel
 import com.mettyoung.deconstructchinese.ui.components.LanguageDirectionBar
 import com.mettyoung.deconstructchinese.ui.components.TranslationResultCard
@@ -44,6 +47,8 @@ fun TranslateScreen(
     recordingPhase: RecordingPhase,
     savedVocab: List<VocabularyItem>,
     useSimplified: Boolean,
+    showHowToUse: Boolean,
+    onDismissHowToUse: () -> Unit,
     onInputChange: (String) -> Unit,
     onClear: () -> Unit,
     onTranslate: () -> Unit,
@@ -82,6 +87,14 @@ fun TranslateScreen(
                 onStopRecording = onStopRecording,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
+
+            AnimatedVisibility(visible = showHowToUse, enter = fadeIn(), exit = fadeOut()) {
+                HowToUseCard(
+                    tips = howToUseTips(supportsSelectionTranslate),
+                    onDismiss = onDismissHowToUse,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp)
+                )
+            }
 
             AnimatedVisibility(
                 visible = translationState is TranslationState.Success || translationState is TranslationState.Error,

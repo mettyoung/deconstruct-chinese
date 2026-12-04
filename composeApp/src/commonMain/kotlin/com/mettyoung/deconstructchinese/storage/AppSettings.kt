@@ -8,11 +8,18 @@ object AppSettings {
     private val settings: Settings = Settings()
     private const val KEY_USE_SIMPLIFIED = "use_simplified"
     private const val KEY_API_KEY = "qwen_api_key"
+    private const val KEY_HOW_TO_USE_DISMISSED = "how_to_use_dismissed"
 
     var useSimplified: Boolean
         get() = settings.getBoolean(KEY_USE_SIMPLIFIED, false)
         set(value) {
             settings[KEY_USE_SIMPLIFIED] = value
+        }
+
+    var howToUseDismissed: Boolean
+        get() = settings.getBoolean(KEY_HOW_TO_USE_DISMISSED, false)
+        set(value) {
+            settings[KEY_HOW_TO_USE_DISMISSED] = value
         }
 
     var apiKey: String
