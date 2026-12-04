@@ -1,5 +1,6 @@
 [versions]
 agp = "8.11.2"
+playPublisher = "3.12.1"
 android-compileSdk = "36"
 android-minSdk = "29"
 android-targetSdk = "36"
@@ -55,6 +56,7 @@ multiplatform-settings = { module = "com.russhwolf:multiplatform-settings-no-arg
 multiplatform-settings-serialization = { module = "com.russhwolf:multiplatform-settings-serialization", version.ref = "multiplatformSettings" }
 
 [plugins]
+playPublisher = { id = "com.github.triplet.play", version.ref = "playPublisher" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

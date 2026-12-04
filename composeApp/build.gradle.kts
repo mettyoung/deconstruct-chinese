@@ -78,6 +78,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.playPublisher)
 }
 
 kotlin {
@@ -179,7 +180,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = gitCommitCount
-        versionName = "1.0.1"
+        versionName = "1.0.2"
         buildConfigField("String", "QWEN_API_KEY", "\"$qwenApiKey\"")
     }
     buildFeatures {
@@ -223,13 +224,22 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+// Play Store upload via Gradle Play Publisher. Needs a Google Cloud service-account
+// key with Release permission in Play Console at play-service-account.json (repo root,
+// gitignored). Publish: ./gradlew :composeApp:publishReleaseBundle
+play {
+    serviceAccountCredentials.set(rootProject.file("play-service-account.json"))
+    track.set("internal")
+    defaultToAppBundles.set(true)
+}
+
 compose.desktop {
     application {
         mainClass = "com.mettyoung.deconstructchinese.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "DeconstructChinese"
-            packageVersion = "1.0.1"
+            packageVersion = "1.0.2"
         }
     }
 }
