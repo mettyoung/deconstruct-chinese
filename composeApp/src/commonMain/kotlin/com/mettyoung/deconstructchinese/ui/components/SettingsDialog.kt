@@ -16,11 +16,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,12 +32,16 @@ import com.mettyoung.deconstructchinese.ui.theme.Surface
 import com.mettyoung.deconstructchinese.ui.theme.TextPrimary
 import com.mettyoung.deconstructchinese.ui.theme.TextSecondary
 
+/** Google Play requires this link inside the app, not only on the store listing. */
+const val PRIVACY_POLICY_URL = "https://mettyoung.com/deconstruct-chinese/privacy/"
+
 @Composable
 fun SettingsDialog(
     useSimplified: Boolean,
     onUseSimplifiedChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Surface,
@@ -87,6 +93,10 @@ fun SettingsDialog(
                             modifier = Modifier.size(44.dp, 24.dp)
                         )
                     }
+                }
+                // openUri throws when the device has no browser.
+                TextButton(onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } }) {
+                    Text("Privacy policy", color = BluePrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
