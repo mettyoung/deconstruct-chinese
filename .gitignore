@@ -27,3 +27,6 @@ play-service-account.json
 # Cloudflare Worker — .dev.vars holds the provider key for local runs
 .dev.vars*
 .wrangler/
+
+# Personal phone deploy settings
+.claude/deploy-android.conf

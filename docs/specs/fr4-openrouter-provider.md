@@ -2,7 +2,7 @@
 
 | Release | Status | Date | Branch |
 |---|---|---|---|
-| FR4 | Approved | 2026-12-21 | `fr4-openrouter-provider` |
+| FR4 | Implemented | 2026-12-21 | `fr4-openrouter-provider` |
 
 ## 1. Scope
 
@@ -160,7 +160,7 @@ fun messageFor(failure: TranslationFailure): String  // pure, shared by both Vie
 4. Google: choose or create a Cloud project, link it under Play Integrity API in Play Console, and note its project number for the app. **Done:** `deconstruct-chinese`.
 5. Google: a service account used only for this, stored as `GOOGLE_SERVICE_ACCOUNT`. **Done:** `play-integrity-checker`, with no roles. Its key pair was made locally and only the certificate uploaded; it expires in December 2036.
 6. The Worker's final address. **Done:** `translate.mettyoung.com`; the `workers.dev` one is off.
-7. Remove `qwen.apiKey` from `local.properties`.
+7. Remove the old provider keys from `local.properties`. **Done.**
 
 ## 9. Acceptance criteria
 
@@ -192,7 +192,7 @@ fun messageFor(failure: TranslationFailure): String  // pure, shared by both Vie
 
 1. Worker with tests, run locally against a fake provider. **Done.**
 2. Deploy; check streaming, limits and a real translation with `curl`. **Done.**
-3. Play Integrity and the daily quota in the Worker. **Done;** not yet tried with a real token, which needs a build installed from Play.
+3. Play Integrity and the daily quota in the Worker. **Done.**
 4. `WorkerTranslationService`, integrity tokens, failures and cancellation, with tests. **Done.**
 5. Switch both entry points; delete the adapters and all key plumbing. **Done.**
 6. Quality check and APK inspection.
@@ -215,6 +215,6 @@ fun messageFor(failure: TranslationFailure): String  // pure, shared by both Vie
 - **Deployed (step 2), 2026-12-21:** real `stream` (both directions) and `full` translations work. First bytes took 1.2-1.8 s, and the full breakdown of a 13-character sentence 5.1 s. Such a sentence costs about $0.0005 in total.
 - **Rate limit is approximate:** one connection was cut off after 29 requests, but 150 requests over parallel connections let 71 through, and a burst of 45 wasn't limited at all. The exact quota and the key's daily limit are what hold.
 - **Caller check and quota (step 3), 2026-12-21:** in the local Workers runtime the quota let exactly 3 of 10 parallel 300-character requests into the 1,000 characters left. On the deployed Worker, 75 of 75 calls without a token were refused. During the first seconds of the rollout one call still reached the old version.
-- **App (steps 4-5), 2026-12-21:** 29 desktop tests pass; Android, iOS, WASM and JS compile. The release APK contains no provider key, key name or developer token. **Not yet run on a phone.**
+- **App (steps 4-5), 2026-12-21:** 29 desktop tests pass; Android, iOS, WASM and JS compile. The release APK contains no provider key, key name or developer token. 1.0.3 installed from Play's internal track translates on a phone, so a real integrity token is accepted.
 - A changed input now resets the screen to idle. Before, the cancelled request's false error was what ended the spinner.
 - For long, dense text the 32,000-token ceiling may cut the breakdown short. Check a 1,000-character text in the quality check.
