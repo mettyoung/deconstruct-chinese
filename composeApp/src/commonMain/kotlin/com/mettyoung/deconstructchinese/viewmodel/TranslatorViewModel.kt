@@ -9,10 +9,12 @@ import com.mettyoung.deconstructchinese.model.TranslationResult
 import com.mettyoung.deconstructchinese.model.TranslationState
 import com.mettyoung.deconstructchinese.model.VocabularyItem
 import com.mettyoung.deconstructchinese.network.TranslationService
+import com.mettyoung.deconstructchinese.network.messageFor
 import com.mettyoung.deconstructchinese.speech.SpeechRecognizer
 import com.mettyoung.deconstructchinese.speech.SpeechResult
 import com.mettyoung.deconstructchinese.storage.AppSettings
 import com.mettyoung.deconstructchinese.storage.VocabularyStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,10 +109,9 @@ class TranslatorViewModel(
 
     fun onInputTextChange(newText: String) {
         _inputText.value = newText
-        if (_translationState.value is TranslationState.Success) {
-            _translationState.value = TranslationState.Idle
-        }
         translateJob?.cancel()
+        // Also from Loading: the cancelled request won't report back.
+        _translationState.value = TranslationState.Idle
         if (newText.isNotBlank()) {
             translateJob = viewModelScope.launch {
                 delay(800L)
@@ -156,6 +157,8 @@ class TranslatorViewModel(
                     }
                 }
                 _translationState.value = TranslationState.Success(full, vocabLoading = false)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Keep a streamed translation if we already have one — only the
                 // breakdown failed. Otherwise surface the error.
@@ -164,7 +167,7 @@ class TranslatorViewModel(
                     _translationState.value = current.copy(vocabLoading = false)
                     _snackbarMessage.tryEmit("Vocabulary breakdown unavailable.")
                 } else {
-                    _translationState.value = TranslationState.Error(mapError(e))
+                    _translationState.value = TranslationState.Error(messageFor(e))
                 }
             }
         }
@@ -186,16 +189,6 @@ class TranslatorViewModel(
         sourceLanguage = if (toEnglish) chineseLang else Language.ENGLISH,
         targetLanguage = if (toEnglish) Language.ENGLISH else chineseLang
     )
-
-    private fun mapError(e: Exception): String = when {
-        e.message?.contains("401") == true ->
-            "Invalid API key. Please check your API key."
-        e.message?.contains("429") == true ->
-            "Rate limit reached. Wait a moment and try again."
-        e.message?.contains("connect") == true ->
-            "Network error. Check your internet connection."
-        else -> "Translation failed: ${e.message}"
-    }
 
     fun startRecording() {
         translateJob?.cancel()
