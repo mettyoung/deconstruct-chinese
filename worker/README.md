@@ -20,3 +20,9 @@ npx wrangler secret put GOOGLE_SERVICE_ACCOUNT < key.json    # then delete key.j
 ```
 
 Until both secrets are set, nothing is translated. `DEV_TOKEN` is optional: it lets debug builds in, so delete it when it isn't needed (`npx wrangler secret delete DEV_TOKEN`).
+
+## Alerts
+
+`src/alerts.ts` emails the owner when translation breaks. It does so at once when OpenRouter refuses the key (limit or credit used up) or the Worker crashes, and after repeated failures of OpenRouter, Google's check or the quota, or repeatedly refused app checks. Each kind then stays quiet for 6 or 24 hours. Emails never hold the user's text or IP address.
+
+The address is the `ALERT_TO` secret, because this repo is public. It must be verified in Cloudflare Email Routing. If the Worker can't be reached at all, it can't send anything.

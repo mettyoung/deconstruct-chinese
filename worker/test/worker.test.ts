@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { maxTokens, type Env } from "../src/index";
+import { AlertGate, ALERTS } from "../src/alerts";
 import { MAX_TOKEN_AGE_MS, PACKAGE_NAME, sha256Hex } from "../src/integrity";
 import { messagesFor } from "../src/prompts";
 import { addressGroup, DAILY_CHARACTERS, DailyQuota } from "../src/quota";
@@ -26,7 +27,14 @@ const keyPair = (await crypto.subtle.generateKey(
 )) as CryptoKeyPair;
 const pkcs8 = new Uint8Array((await crypto.subtle.exportKey("pkcs8", keyPair.privateKey)) as ArrayBuffer);
 const privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----\n`;
+const shouldSend = vi.fn(async (_: string) => true);
+const email = vi.fn(async (_: unknown) => ({ messageId: "1" }));
+let background: Promise<unknown>[] = [];
+const ctx = { waitUntil: (work: Promise<unknown>) => void background.push(work) };
 const env: Env = {
+  ALERT_GATE: { getByName: () => ({ shouldSend }) },
+  EMAIL: { send: email },
+  ALERT_TO: "owner@test",
   OPENROUTER_API_KEY: KEY,
   RATE_LIMITER: { limit },
   DAILY_QUOTA: { getByName },
@@ -53,6 +61,8 @@ beforeEach(() => {
   });
   decode.mockImplementation(genuine);
   vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  background = [];
   upstream.mockImplementation(async () => completion('{"ok":true}'));
 });
 afterEach(() => {
@@ -61,6 +71,8 @@ afterEach(() => {
   upstream.mockReset();
   decode.mockReset();
   charge.mockReset().mockResolvedValue(true);
+  shouldSend.mockReset().mockResolvedValue(true);
+  email.mockReset().mockResolvedValue({ messageId: "1" });
   getByName.mockReset().mockReturnValue({ charge });
   limit.mockReset().mockResolvedValue({ success: true });
 });
@@ -75,7 +87,7 @@ async function send(body: unknown, init: RequestInit = {}, path = "/v1/translate
     body: text,
     ...init,
   });
-  return worker.fetch(request, environment);
+  return worker.fetch(request, environment, ctx);
 }
 
 async function expectError(response: Response, status: number, code: string) {
@@ -386,6 +398,97 @@ describe("streamed replies", () => {
   it("use the same error codes before the stream starts", async () => {
     upstream.mockResolvedValue(new Response(SECRET_DETAIL, { status: 402 }));
     await expectError(await send(stream), 503, "unavailable");
+  });
+});
+
+describe("alerts", () => {
+  const alerted = async () => {
+    await Promise.all(background);
+    return shouldSend.mock.calls.map(([kind]) => kind);
+  };
+
+  it("emails the owner what failed, without user data or keys", async () => {
+    upstream.mockResolvedValue(new Response(SECRET_DETAIL, { status: 402 }));
+    await send({ ...valid, text: "秘密的话" });
+    expect(await alerted()).toEqual(["budget"]);
+    const message = email.mock.calls[0]![0] as { to: string; subject: string; text: string };
+    expect(message.to).toBe("owner@test");
+    expect(message.subject).toContain("Translation is down");
+    expect(message.text).toContain("OpenRouter answered 402");
+    for (const secret of ["秘密", KEY, SECRET_DETAIL, "203.0.113.7"]) expect(message.text).not.toContain(secret);
+  });
+
+  it.each([
+    ["provider", () => void upstream.mockResolvedValue(new Response("", { status: 500 }))],
+    ["provider", () => void upstream.mockRejectedValue(new Error("network"))],
+    ["provider", () => void upstream.mockResolvedValue(completion(""))],
+    ["google", () => void decode.mockResolvedValue(new Response("", { status: 500 }))],
+    ["refused", () => void decode.mockResolvedValue(new Response("", { status: 400 }))],
+    ["storage", () => void charge.mockRejectedValue(new Error("storage"))],
+    ["crash", () => void limit.mockRejectedValue(new Error("bug"))],
+  ])("reports %s problems", async (kind, breakIt) => {
+    breakIt();
+    expect((await send(valid)).ok).toBe(false);
+    expect(await alerted()).toEqual([kind]);
+  });
+
+  it("reports a failure in the middle of a stream", async () => {
+    upstream.mockResolvedValue(new Response('data: {"error":{"message":"x"}}\n\n'));
+    await (await send({ ...valid, mode: "stream" })).text();
+    expect(await alerted()).toEqual(["provider"]);
+  });
+
+  it("stays silent for normal use, users' limits, strangers and hang-ups", async () => {
+    await send(valid);
+    await send("{");
+    await send(valid, { headers: {} });
+    charge.mockResolvedValueOnce(false);
+    await send(valid);
+    const app = new AbortController();
+    upstream.mockImplementation(async () => {
+      app.abort();
+      throw new Error("aborted");
+    });
+    await send(valid, { signal: app.signal });
+    expect(await alerted()).toEqual([]);
+  });
+
+  it("doesn't email while quiet, or without an address, and survives a failed email", async () => {
+    upstream.mockImplementation(async () => new Response("", { status: 402 }));
+    shouldSend.mockResolvedValueOnce(false);
+    await send(valid);
+    await send(valid, {}, undefined, { ...env, ALERT_TO: undefined });
+    await alerted();
+    expect(email).not.toHaveBeenCalled();
+    email.mockRejectedValue(new Error("mail"));
+    await expectError(await send(valid), 503, "unavailable");
+    await alerted();
+    expect(email).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for repeats, then stays quiet", async () => {
+    vi.useFakeTimers({ now: 1_000_000_000 });
+    try {
+      const data = new Map<string, unknown>();
+      const put = vi.fn(async (key: string, value: unknown) => void data.set(key, value));
+      const storage = { get: async (key: string) => data.get(key), put };
+      const gate = new AlertGate({ storage } as unknown as DurableObjectState, {} as Env);
+      const { within, quiet } = ALERTS.provider;
+      expect(await gate.shouldSend("budget")).toBe(true);
+      expect(await gate.shouldSend("provider")).toBe(false);
+      expect(await gate.shouldSend("provider")).toBe(false);
+      vi.advanceTimersByTime(within + 1); // Too old to count.
+      expect(await gate.shouldSend("provider")).toBe(false);
+      expect(await gate.shouldSend("provider")).toBe(false);
+      expect(await gate.shouldSend("provider")).toBe(true);
+      put.mockClear();
+      expect(await gate.shouldSend("provider")).toBe(false);
+      expect(put).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(quiet);
+      for (const send of [false, false, true]) expect(await gate.shouldSend("provider")).toBe(send);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
