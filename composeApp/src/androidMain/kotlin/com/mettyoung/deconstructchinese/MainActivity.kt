@@ -8,12 +8,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.mettyoung.deconstructchinese.audio.AppContext
+import com.mettyoung.deconstructchinese.network.PlayIntegrity
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         AppContext.set(this)
+        PlayIntegrity.warmUp()
         handleSharedText(intent)
         setContent {
             App()

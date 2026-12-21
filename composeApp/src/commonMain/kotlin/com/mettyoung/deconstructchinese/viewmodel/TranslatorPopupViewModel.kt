@@ -6,7 +6,9 @@ import com.mettyoung.deconstructchinese.model.Language
 import com.mettyoung.deconstructchinese.model.TranslationResult
 import com.mettyoung.deconstructchinese.model.TranslationState
 import com.mettyoung.deconstructchinese.network.TranslationService
+import com.mettyoung.deconstructchinese.network.messageFor
 import com.mettyoung.deconstructchinese.storage.AppSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +17,6 @@ import kotlinx.coroutines.launch
 
 class TranslatorPopupViewModel(
     private val translationService: TranslationService,
-    private val apiKey: String,
     private val useSimplified: Boolean = AppSettings.useSimplified
 ) : ViewModel() {
 
@@ -31,10 +32,6 @@ class TranslatorPopupViewModel(
         }
         if (!containsHan(trimmed)) {
             _translationState.value = TranslationState.Error(NOT_CHINESE_MESSAGE)
-            return
-        }
-        if (apiKey.isBlank()) {
-            _translationState.value = TranslationState.Error(MISSING_API_KEY_MESSAGE)
             return
         }
         viewModelScope.launch {
@@ -70,23 +67,15 @@ class TranslatorPopupViewModel(
                     includeGrammarNote = false
                 )
                 _translationState.value = TranslationState.Success(result, vocabLoading = false)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val current = _translationState.value
                 if (current is TranslationState.Success) {
                     // Keep the streamed translation; only the breakdown failed.
                     _translationState.value = current.copy(vocabLoading = false)
                 } else {
-                    _translationState.value = TranslationState.Error(
-                        when {
-                            e.message?.contains("401") == true ->
-                                "Invalid API key. Please check your API key."
-                            e.message?.contains("429") == true ->
-                                "Rate limit reached. Wait a moment and try again."
-                            e.message?.contains("connect") == true ->
-                                "Network error. Check your internet connection."
-                            else -> "Translation failed: ${e.message}"
-                        }
-                    )
+                    _translationState.value = TranslationState.Error(messageFor(e))
                 }
             }
         }
@@ -94,7 +83,6 @@ class TranslatorPopupViewModel(
 
     companion object {
         const val NOT_CHINESE_MESSAGE = "Deconstruct Chinese only translates Chinese text."
-        const val MISSING_API_KEY_MESSAGE = "Set your API key in the app to translate."
 
         fun containsHan(text: String): Boolean =
             text.any { it.code in 0x4E00..0x9FFF }

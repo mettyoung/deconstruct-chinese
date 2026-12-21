@@ -3,13 +3,11 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
-// Qwen (Alibaba DashScope) API key for local dev: read from local.properties
-// (qwen.apiKey, gitignored) or the QWEN_API_KEY env var. Bundled into the app.
-val qwenApiKey: String = run {
-    val props = Properties()
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { props.load(it) }
-    props.getProperty("qwen.apiKey") ?: System.getenv("QWEN_API_KEY") ?: ""
-}
+// Lets a debug build past the Worker's app check, which only accepts Play installs
+// (ADR-0004). From local.properties (worker.devToken, gitignored); never in a release build.
+val workerDevToken: String = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}.getProperty("worker.devToken", "")
 
 // Release signing — read from keystore.properties (gitignored). Absent => release
 // builds are unsigned (debug/CI still work).
@@ -30,45 +28,6 @@ val gitCommitCount: Int = run {
         }.standardOutput.asText.get().trim().toIntOrNull() ?: 1
     } catch (e: Exception) {
         1
-    }
-}
-
-// iOS has no BuildConfig; generate the key into an iosMain source instead.
-// Web is intentionally excluded — a key in the JS bundle is readable by anyone.
-val generateIosSecrets by tasks.registering {
-    val outDir = layout.buildDirectory.dir("generated/iosSecrets/kotlin")
-    val key = qwenApiKey
-    inputs.property("qwenApiKey", key)
-    outputs.dir(outDir)
-    doLast {
-        val pkgDir = outDir.get().asFile.resolve("com/mettyoung/deconstructchinese/config")
-        pkgDir.mkdirs()
-        pkgDir.resolve("SecretsGenerated.kt").writeText(
-            """
-            package com.mettyoung.deconstructchinese.config
-
-            internal const val iosDefaultApiKey: String = "$key"
-            """.trimIndent() + "\n"
-        )
-    }
-}
-
-// Desktop (JVM) also has no BuildConfig; generate the key into a desktopMain source.
-val generateDesktopSecrets by tasks.registering {
-    val outDir = layout.buildDirectory.dir("generated/desktopSecrets/kotlin")
-    val key = qwenApiKey
-    inputs.property("qwenApiKey", key)
-    outputs.dir(outDir)
-    doLast {
-        val pkgDir = outDir.get().asFile.resolve("com/mettyoung/deconstructchinese/config")
-        pkgDir.mkdirs()
-        pkgDir.resolve("SecretsGenerated.kt").writeText(
-            """
-            package com.mettyoung.deconstructchinese.config
-
-            internal const val desktopDefaultApiKey: String = "$key"
-            """.trimIndent() + "\n"
-        )
     }
 }
 
@@ -124,6 +83,8 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.play.integrity)
+            implementation(libs.kotlinx.coroutines.play.services)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -137,8 +98,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
 
             implementation(libs.ktor.client.core)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.ktor.client.logging)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
@@ -148,14 +107,12 @@ kotlin {
         }
         
         iosMain {
-            kotlin.srcDir(generateIosSecrets)
             dependencies {
                 implementation(libs.ktor.client.darwin)
             }
         }
 
         val desktopMain by getting {
-            kotlin.srcDir(generateDesktopSecrets)
             dependencies {
                 implementation(compose.desktop.currentOs)
                 // OkHttp (not the Java engine) — same engine as Android, which
@@ -167,6 +124,9 @@ kotlin {
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.multiplatform.settings.test)
         }
     }
 }
@@ -180,8 +140,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = gitCommitCount
-        versionName = "1.0.2"
-        buildConfigField("String", "QWEN_API_KEY", "\"$qwenApiKey\"")
+        versionName = "1.0.3"
     }
     buildFeatures {
         buildConfig = true
@@ -202,7 +161,11 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            buildConfigField("String", "DEV_TOKEN", "\"$workerDevToken\"")
+        }
         getByName("release") {
+            buildConfigField("String", "DEV_TOKEN", "\"\"")
             isMinifyEnabled = false
             // Bundle native debug symbols (Compose/Skia .so libs) into the AAB so
             // Play can symbolicate native crashes — clears the upload warning.
@@ -239,7 +202,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "DeconstructChinese"
-            packageVersion = "1.0.2"
+            packageVersion = "1.0.3"
         }
     }
 }

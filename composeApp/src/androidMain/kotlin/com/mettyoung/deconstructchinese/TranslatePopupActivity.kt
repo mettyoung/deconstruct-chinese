@@ -54,7 +54,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mettyoung.deconstructchinese.audio.AppContext
 import com.mettyoung.deconstructchinese.model.TranslationState
 import com.mettyoung.deconstructchinese.model.VocabularyItem
-import com.mettyoung.deconstructchinese.network.QwenService
+import com.mettyoung.deconstructchinese.network.PlayIntegrity
+import com.mettyoung.deconstructchinese.network.WorkerTranslationService
 import com.mettyoung.deconstructchinese.storage.AppSettings
 import com.mettyoung.deconstructchinese.ui.components.ErrorCard
 import com.mettyoung.deconstructchinese.ui.components.TranslationResultCard
@@ -80,6 +81,7 @@ class TranslatePopupActivity : ComponentActivity() {
             finish()
             return
         }
+        PlayIntegrity.warmUp()
 
         setContent {
             DeconstructTheme {
@@ -112,10 +114,8 @@ private fun PopupContent(
     val viewModel: TranslatorPopupViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                val apiKey = AppSettings.apiKey
                 TranslatorPopupViewModel(
-                    translationService = QwenService(apiKey),
-                    apiKey = apiKey,
+                    translationService = WorkerTranslationService(),
                     useSimplified = AppSettings.useSimplified
                 )
             }
@@ -247,7 +247,6 @@ private fun ErrorBody(
     onOpenInApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val isMissingKey = message == TranslatorPopupViewModel.MISSING_API_KEY_MESSAGE
     val isNotChinese = message == TranslatorPopupViewModel.NOT_CHINESE_MESSAGE
     Column(
         modifier = Modifier
@@ -268,7 +267,7 @@ private fun ErrorBody(
                     onClick = onOpenInApp,
                     colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
                 ) {
-                    Text(if (isMissingKey) "Set API key" else "Open in app")
+                    Text("Open in app")
                 }
             }
         }
