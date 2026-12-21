@@ -5,7 +5,8 @@
   "compatibility_date": "2026-12-01",
   // Lets a dropped app connection abort the paid upstream call.
   "compatibility_flags": ["enable_request_signal"],
-  "observability": { "enabled": true },
+  // Our own log lines only: the automatic request logs can hold IP addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // Installed apps depend on this address. One way in, so no workers.dev copy.
   "routes": [{ "pattern": "translate.mettyoung.com", "custom_domain": true }],
   "workers_dev": false,

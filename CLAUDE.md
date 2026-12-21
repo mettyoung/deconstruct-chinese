@@ -167,6 +167,8 @@ ViewModel created once per app lifecycle; state flows collected in Compose via p
 
 **VocabularyScreen** — Saved words list, frequency sorting
 
+**SettingsDialog** — script toggle and the privacy policy link, which Google Play requires in the app. When data handling changes, update the policy page and Play's data safety form too.
+
 **Theme** (`ui/theme/`) — `DeconstructTheme(darkTheme = isSystemInDarkTheme())` follows the OS (no in-app toggle). `AppPalette` (`LightPalette`/`DarkPalette`) is provided via `LocalAppPalette`; top-level names (`BluePrimary`, `TextPrimary`, `Surface`, …) are `@Composable` getters into it, so use those (or `MaterialTheme.colorScheme`) — **never hard-code `Color(0x…)`/`Color.White` in components**. Contrast is guarded by `PaletteTest` (WCAG AA).
 
 **Feature specs** — numbered, versioned specs live in `docs/specs/frN-<slug>.md`; one branch per FR (`frN-<slug>`), spec → implement → test → merge. Index: `docs/specs/README.md`. Architecture decisions are ADRs in `docs/adr/` (index and process: `docs/adr/README.md`); specs link to them for the *why*.
