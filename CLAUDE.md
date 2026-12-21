@@ -86,6 +86,8 @@ npm test && npm run typecheck
 npx wrangler deploy          # live at translate.mettyoung.com; secrets: worker/README.md
 ```
 
+`src/alerts.ts` emails the owner when translation breaks (address: `ALERT_TO` secret). A new failure path in the Worker must `report()` it, without user text or IP address.
+
 **Sideloaded builds can't translate** (Play Integrity). To test one, set the `DEV_TOKEN` Worker secret and the same value as `worker.devToken` in `local.properties`; only debug builds include it. Delete the secret afterwards.
 
 ### Common
