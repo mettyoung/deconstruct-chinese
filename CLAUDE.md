@@ -51,6 +51,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Release signing**: `signingConfigs.release` reads `storeFile`/`storePassword`/`keyAlias`/`keyPassword` from `keystore.properties` (repo root, **gitignored**, alongside the `*.jks`). If absent, release builds are unsigned. Uses Play App Signing (upload key).
 
+**R8** is on for release builds (`isMinifyEnabled`, `isShrinkResources`); keep rules go in `composeApp/proguard-rules.pro`. It can break things that work in debug, so test a release build before publishing: translation, popup, and saved words after an update.
+
 **Play upload**: Gradle Play Publisher (`com.github.triplet.play`) — `./gradlew :composeApp:publishReleaseBundle` builds + uploads the AAB to the `internal` track. Needs a service-account key at `play-service-account.json` (repo root, **gitignored**) with Release permission in Play Console.
 
 **versionCode**: auto-derived from the git commit count (`git rev-list --count HEAD` via config-cache-safe `providers.exec`) — every commit bumps it by 1, no manual edits. Release builds need full git history (not a shallow clone); don't squash already-released history or the count can regress below a code Play has accepted. `versionName` stays manual.
