@@ -140,7 +140,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = gitCommitCount
-        versionName = "1.0.4"
+        versionName = "1.0.5"
     }
     buildFeatures {
         buildConfig = true
@@ -166,7 +166,10 @@ android {
         }
         getByName("release") {
             buildConfigField("String", "DEV_TOKEN", "\"\"")
-            isMinifyEnabled = false
+            // Google Play requires optimised code (Android vitals, by February 2027).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Bundle native debug symbols (Compose/Skia .so libs) into the AAB so
             // Play can symbolicate native crashes — clears the upload warning.
             ndk {
@@ -185,6 +188,10 @@ android {
 
 dependencies {
     debugImplementation(libs.compose.uiTooling)
+    constraints {
+        // Play Integrity pulls in 1.1.0, which Google Play reports as outdated.
+        implementation(libs.androidx.fragment)
+    }
 }
 
 // Play Store upload via Gradle Play Publisher. Needs a Google Cloud service-account
@@ -202,7 +209,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "DeconstructChinese"
-            packageVersion = "1.0.4"
+            packageVersion = "1.0.5"
         }
     }
 }
